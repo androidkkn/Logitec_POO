@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../app/Controllers/ChamadoController.php';
+require_once __DIR__ . '/../app/Controllers/TecnicoController.php';
+
+$url = $_GET['url'] ?? 'chamado/index';
+if (!is_string($url)) {
+    http_response_code(400);
+    exit('<h1>Erro 400</h1><p>URL inválida.</p>');
+}
+
+$segmentos = explode('/', trim($url, '/'));
+$controllerNome = ucfirst($segmentos[0]) . 'Controller';
+$metodo = $segmentos[1] ?? 'index';
+$parametros = array_slice($segmentos, 2);
+
+if (!class_exists($controllerNome)) {
+    http_response_code(404);
+    exit('<h1>Erro 404</h1><p>Controlador não encontrado.</p>');
+}
+
+$controller = new $controllerNome();
+if (!is_callable([$controller, $metodo])) {
+    http_response_code(404);
+    exit('<h1>Erro 404</h1><p>Ação não encontrada.</p>');
+}
+
+call_user_func_array([$controller, $metodo], $parametros);
