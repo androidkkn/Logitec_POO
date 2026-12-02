@@ -5,7 +5,16 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/Controllers/ChamadoController.php';
 require_once __DIR__ . '/../app/Controllers/TecnicoController.php';
 
-$url = $_GET['url'] ?? 'chamado/index';
+if (isset($_GET['url'])) {
+    $url = $_GET['url'];
+} else {
+    $caminho = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+    $url = trim($caminho ?: '/', '/');
+    if ($url === '' || $url === 'index.php') {
+        $url = 'chamado/index';
+    }
+}
+
 if (!is_string($url)) {
     http_response_code(400);
     exit('<h1>Erro 400</h1><p>URL inválida.</p>');
