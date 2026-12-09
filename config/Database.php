@@ -12,16 +12,23 @@ final class Database
     public static function getConexao(): PDO
     {
         if (self::$pdo === null) {
-            $dsn = getenv('DB_DSN') ?: 'mysql:host=127.0.0.1;port=3306;dbname=logitec;charset=utf8mb4';
+            $dsn = getenv('DB_DSN') ?: 'pgsql:host=192.168.10.53;port=5432;dbname=logitec';
+            $usuario = getenv('DB_USER');
+            $senha = getenv('DB_PASSWORD');
             $opcoes = [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             ];
-            if (str_starts_with($dsn, 'mysql:')) {
+            if (str_starts_with($dsn, 'pgsql:')) {
                 $opcoes[PDO::ATTR_EMULATE_PREPARES] = false;
             }
 
-            self::$pdo = new PDO($dsn, getenv('DB_USER') ?: null, getenv('DB_PASSWORD') ?: null, $opcoes);
+            self::$pdo = new PDO(
+                $dsn,
+                $usuario === false ? 'postgres' : $usuario,
+                $senha === false ? null : $senha,
+                $opcoes,
+            );
         }
 
         return self::$pdo;
