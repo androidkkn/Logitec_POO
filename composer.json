@@ -1,0 +1,13 @@
+{
+    "name": "projeto/sistema-chamados",
+    "description": "Sistema de chamados com PSR-4 Autoloading",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    },
+    "require": {
+        "php": ">=8.1"
+    }
+}
