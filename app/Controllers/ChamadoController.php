@@ -71,56 +71,61 @@ class ChamadoController extends BaseController
     public function editar(string $id = '0'): void
     {
         $idInt = (int) $id;
+        $edicao = $_SESSION['flash_edicao'] ?? null;
+        if (($edicao['id'] ?? null) === $idInt) {
+            unset($_SESSION['flash_edicao']);
+        } else {
+            $edicao = null;
+        }
+
         $chamado = $this->chamados()->buscarPorId($idInt);
         if (!$chamado) {
-            $_SESSION['flash_mensagem'] = 'Chamado técnico não encontrado.';
+            $_SESSION['flash_mensagem'] = 'Chamado não encontrado.';
             $this->redirect('?url=chamado/index');
         }
 
-        $erros = $_SESSION['flash_erros'] ?? [];
-        unset($_SESSION['flash_erros']);
-
         View::render('chamados/editar', [
             'tituloPagina' => "Editar Chamado #{$idInt}",
-            'chamado' => $chamado,
+            'chamado' => array_replace($chamado, $edicao['flash_old'] ?? []),
             'prioridades' => Chamado::PRIORIDADES,
             'statusPermitidos' => Chamado::STATUS,
-            'erros' => $erros,
+            'erros' => $edicao['erros'] ?? [],
         ]);
     }
 
     public function atualizar(): void
     {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            exit('Método HTTP não permitido.');
-        }
+        $this->exigirPost();
 
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
-        $titulo = trim((string) ($_POST['titulo'] ?? ''));
-        $descricao = trim((string) ($_POST['descricao'] ?? ''));
-        $prioridade = trim((string) ($_POST['prioridade'] ?? 'Media'));
-        $status = trim((string) ($_POST['status'] ?? 'Aberto'));
 
         if (!$id || $id <= 0) {
             $_SESSION['flash_mensagem'] = 'ID inválido para atualização.';
             $this->redirect('?url=chamado/index');
         }
 
-        $erros = $this->validarDadosChamado($titulo, $descricao, $prioridade);
-        $statusPermitidos = ['Aberto', 'Em Andamento', 'Concluido'];
-        if (!in_array($status, $statusPermitidos, true)) {
-            $erros[] = 'Status informado é inválido.';
-        }
-        if (!empty($erros)) {
-            $_SESSION['flash_erros'] = $erros;
-            $this->redirect("?url=chamado/editar/{$id}");
+        $chamadoAtual = $this->chamados()->buscarPorId($id);
+        if (!$chamadoAtual) {
+            $_SESSION['flash_mensagem'] = 'Chamado não encontrado.';
+            $this->redirect('?url=chamado/index');
         }
 
-        $chamadoAtual = $this->chamados()->buscarPorId($id);
-        if ($chamadoAtual && $chamadoAtual['status'] === 'Concluido' && $chamadoAtual['prioridade'] !== $prioridade) {
-            $_SESSION['flash_erros'] = ['Não é permitido alterar a prioridade de um chamado já concluído.'];
-            $this->redirect("?url=chamado/editar/{$id}");
+        $titulo = $this->textoPost('titulo');
+        $descricao = $this->textoPost('descricao');
+        $prioridade = $this->textoPost('prioridade', 'Media');
+        $status = $this->textoPost('status', 'Aberto');
+        $dados = compact('titulo', 'descricao', 'prioridade', 'status');
+
+        $erros = $this->validarDadosChamado($titulo, $descricao, $prioridade);
+        if (!in_array($status, Chamado::STATUS, true)) {
+            $erros[] = 'Status informado é inválido.';
+        }
+        if ($erros !== []) {
+            $this->voltarParaEdicao($id, $erros, $dados);
+        }
+
+        if ($chamadoAtual['status'] === Chamado::CONCLUIDO && $chamadoAtual['prioridade'] !== $prioridade) {
+            $this->voltarParaEdicao($id, ['Não é permitido alterar a prioridade de um chamado já concluído.'], $dados);
         }
 
         $this->chamados()->atualizar($id, $titulo, $descricao, $prioridade, $status);
@@ -161,6 +166,12 @@ class ChamadoController extends BaseController
     private function chamados(): Chamado
     {
         return $this->chamadoModel ??= new Chamado();
+    }
+
+    private function voltarParaEdicao(int $id, array $erros, array $dados): void
+    {
+        $_SESSION['flash_edicao'] = ['id' => $id, 'erros' => $erros, 'flash_old' => $dados];
+        $this->redirect("?url=chamado/editar/{$id}");
     }
 
     private function exigirPost(): void
