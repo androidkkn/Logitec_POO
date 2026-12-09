@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\View;
 use App\Models\Chamado;
+use PDOException;
 
-class ChamadoController
+class ChamadoController extends BaseController
 {
     private Chamado $chamadoModel;
 
@@ -20,7 +20,7 @@ class ChamadoController
         $mensagem = $_SESSION['flash_mensagem'] ?? null;
         unset($_SESSION['flash_mensagem']);
 
-        View::render('chamados/index', [
+        $this->render('chamados/index', [
             'tituloPagina' => 'Chamados técnicos',
             'chamados' => $this->chamadoModel->listarTodos(),
             'mensagem' => $mensagem,
@@ -29,7 +29,7 @@ class ChamadoController
 
     public function criar(): void
     {
-        View::render('chamados/criar', [
+        $this->render('chamados/criar', [
             'tituloPagina' => 'Novo chamado',
             'chamado' => ['titulo' => '', 'descricao' => '', 'prioridade' => 'Media'],
             'prioridades' => Chamado::PRIORIDADES,
@@ -47,12 +47,12 @@ class ChamadoController
         $erros = $this->validarDadosChamado($titulo, $descricao, $prioridade);
         if ($erros !== []) {
             $_SESSION['flash_erros'] = $erros;
-            $this->redirecionar('?url=chamado/criar');
+            $this->redirect('?url=chamado/criar');
         }
 
         $this->chamadoModel->criar($titulo, $descricao, $prioridade);
         $_SESSION['flash_mensagem'] = 'Chamado criado com sucesso!';
-        $this->redirecionar('?url=chamado/index');
+        $this->redirect('?url=chamado/index');
     }
 
     public function editar(string $id = '0'): void
@@ -62,10 +62,10 @@ class ChamadoController
         $chamado = $idInt === false ? null : $this->chamadoModel->buscarPorId($idInt);
         if ($chamado === null) {
             $_SESSION['flash_mensagem'] = 'Chamado técnico não encontrado.';
-            $this->redirecionar('?url=chamado/index');
+            $this->redirect('?url=chamado/index');
         }
 
-        View::render('chamados/editar', [
+        $this->render('chamados/editar', [
             'tituloPagina' => "Editar Chamado #{$idInt}",
             'chamado' => $chamado,
             'prioridades' => Chamado::PRIORIDADES,
@@ -89,25 +89,25 @@ class ChamadoController
         }
         if ($erros !== []) {
             $_SESSION['flash_erros'] = $erros;
-            $this->redirecionar("?url=chamado/editar/{$id}");
+            $this->redirect("?url=chamado/editar/{$id}");
         }
 
         $chamadoAtual = $this->chamadoModel->buscarPorId($id);
         if ($chamadoAtual === null) {
             $_SESSION['flash_mensagem'] = 'Chamado técnico não encontrado.';
-            $this->redirecionar('?url=chamado/index');
+            $this->redirect('?url=chamado/index');
         }
         if ($chamadoAtual['status'] === Chamado::CONCLUIDO && $chamadoAtual['prioridade'] !== $prioridade) {
             $_SESSION['flash_erros'] = ['Não é permitido alterar a prioridade de um chamado já concluído.'];
-            $this->redirecionar("?url=chamado/editar/{$id}");
+            $this->redirect("?url=chamado/editar/{$id}");
         }
         if (!$this->chamadoModel->atualizar($id, $titulo, $descricao, $prioridade, $status)) {
             $_SESSION['flash_erros'] = ['O chamado mudou durante a atualização. Confira os dados e tente novamente.'];
-            $this->redirecionar("?url=chamado/editar/{$id}");
+            $this->redirect("?url=chamado/editar/{$id}");
         }
 
         $_SESSION['flash_mensagem'] = "Chamado #{$id} atualizado com sucesso!";
-        $this->redirecionar('?url=chamado/index');
+        $this->redirect('?url=chamado/index');
     }
 
     public function excluir(): void
@@ -118,17 +118,38 @@ class ChamadoController
         $chamadoAtual = $this->chamadoModel->buscarPorId($id);
         if ($chamadoAtual === null) {
             $_SESSION['flash_mensagem'] = 'Chamado não encontrado.';
-            $this->redirecionar('?url=chamado/index');
+            $this->redirect('?url=chamado/index');
         }
         if ($chamadoAtual['status'] === Chamado::CONCLUIDO) {
             $_SESSION['flash_mensagem'] = 'Operação bloqueada: chamados concluídos não podem ser excluídos.';
-            $this->redirecionar('?url=chamado/index');
+            $this->redirect('?url=chamado/index');
         }
 
         $_SESSION['flash_mensagem'] = $this->chamadoModel->excluir($id)
             ? "Chamado #{$id} excluído com sucesso!"
             : 'O chamado mudou durante a exclusão. Confira a listagem e tente novamente.';
-        $this->redirecionar('?url=chamado/index');
+        $this->redirect('?url=chamado/index');
+    }
+
+    public function apiListar(): void
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+            header('Allow: GET');
+            $this->jsonResponse(['sucesso' => false, 'mensagem' => 'Método HTTP não permitido.'], 405);
+        }
+
+        try {
+            $chamados = $this->chamadoModel->listarTodos();
+        } catch (PDOException $erro) {
+            error_log('Falha na API de chamados: ' . $erro->getMessage());
+            $this->jsonResponse(['sucesso' => false, 'mensagem' => 'Não foi possível consultar os chamados.'], 500);
+        }
+
+        $this->jsonResponse([
+            'sucesso' => true,
+            'total' => count($chamados),
+            'dados' => $chamados,
+        ]);
     }
 
     private function exigirPost(): void
@@ -145,7 +166,7 @@ class ChamadoController
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if (!is_int($id)) {
             $_SESSION['flash_mensagem'] = 'ID inválido para a operação.';
-            $this->redirecionar('?url=chamado/index');
+            $this->redirect('?url=chamado/index');
         }
 
         return $id;
@@ -180,9 +201,4 @@ class ChamadoController
         return $erros;
     }
 
-    private function redirecionar(string $url): never
-    {
-        header('Location: ' . $url, true, 303);
-        exit;
-    }
 }
