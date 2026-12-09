@@ -1,15 +1,17 @@
 <?php
 declare(strict_types=1);
+
+use App\Core\View;
 ?>
 <?php if ($mensagem !== null): ?>
-    <p role="status"><?= $escapar($mensagem) ?></p>
+    <p role="status"><?= View::escapar($mensagem) ?></p>
 <?php endif; ?>
 <p><a href="?url=chamado/criar">Novo chamado</a></p>
 <nav aria-label="Filtrar por status">
     <a href="?url=chamado/index" <?= $statusAtual === null ? 'aria-current="page"' : '' ?>>Todos</a>
     <?php foreach ($statusPermitidos as $status): ?>
         <a href="?url=chamado/filtrar/<?= rawurlencode($status) ?>" <?= $statusAtual === $status ? 'aria-current="page"' : '' ?>>
-            <?= $escapar($status === 'Concluido' ? 'Concluído' : $status) ?>
+            <?= View::escapar($status === 'Concluido' ? 'Concluído' : $status) ?>
         </a>
     <?php endforeach; ?>
 </nav>
@@ -24,10 +26,10 @@ declare(strict_types=1);
             <?php foreach ($chamados as $chamado): ?>
                 <tr>
                     <td>#<?= (int) $chamado['id'] ?></td>
-                    <td><?= $escapar($chamado['titulo']) ?></td>
-                    <td><?= $escapar($chamado['prioridade']) ?></td>
-                    <td><?= $escapar($chamado['status']) ?></td>
-                    <td><?= $escapar($chamado['tecnico_nome'] ?? 'Sem responsável') ?></td>
+                    <td><?= View::escapar($chamado['titulo']) ?></td>
+                    <td><?= View::escapar($chamado['prioridade']) ?></td>
+                    <td><?= View::escapar($chamado['status']) ?></td>
+                    <td><?= View::escapar($chamado['tecnico_nome'] ?? 'Sem responsável') ?></td>
                     <td>
                         <a href="?url=chamado/editar/<?= (int) $chamado['id'] ?>">Editar</a>
                         <?php if ($chamado['status'] !== \App\Models\Chamado::CONCLUIDO): ?>
