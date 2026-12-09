@@ -3,14 +3,15 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Config\Database;
 use InvalidArgumentException;
 
-final class Tecnico
+final class Tecnico extends BaseModel
 {
+    protected string $tabela = 'tecnicos';
+
     public function listarAtivos(): array
     {
-        return Database::getConexao()
+        return $this->pdo
             ->query('SELECT id, nome, especialidade, ativo FROM tecnicos WHERE ativo = TRUE ORDER BY nome, id')
             ->fetchAll();
     }
@@ -23,7 +24,7 @@ final class Tecnico
             throw new InvalidArgumentException('Informe nome e especialidade com até 120 caracteres cada.');
         }
 
-        $consulta = Database::getConexao()->prepare(
+        $consulta = $this->pdo->prepare(
             'INSERT INTO tecnicos (nome, especialidade) VALUES (:nome, :especialidade)'
         );
 

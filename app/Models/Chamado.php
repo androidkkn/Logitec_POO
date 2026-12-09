@@ -3,9 +3,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use Config\Database;
-
-final class Chamado
+final class Chamado extends BaseModel
 {
     public const PRIORIDADES = ['Baixa', 'Media', 'Alta'];
     public const CONCLUIDO = 'Concluido';
@@ -16,16 +14,18 @@ final class Chamado
         FROM chamados AS c
         LEFT JOIN tecnicos AS t ON t.id = c.tecnico_id';
 
+    protected string $tabela = 'chamados';
+
     public function listarTodos(): array
     {
-        return Database::getConexao()
+        return $this->pdo
             ->query(self::CONSULTA_LISTAGEM . ' ORDER BY c.id DESC')
             ->fetchAll();
     }
 
     public function listarPorStatus(string $status): array
     {
-        $consulta = Database::getConexao()->prepare(
+        $consulta = $this->pdo->prepare(
             self::CONSULTA_LISTAGEM . ' WHERE c.status = :status ORDER BY c.id DESC'
         );
         $consulta->execute(['status' => $status]);
@@ -33,20 +33,9 @@ final class Chamado
         return $consulta->fetchAll();
     }
 
-    public function buscarPorId(int $id): ?array
-    {
-        $consulta = Database::getConexao()->prepare(
-            'SELECT id, titulo, descricao, prioridade, status FROM chamados WHERE id = :id'
-        );
-        $consulta->execute(['id' => $id]);
-
-        $chamado = $consulta->fetch();
-        return $chamado === false ? null : $chamado;
-    }
-
     public function criar(string $titulo, string $descricao, string $prioridade): void
     {
-        $consulta = Database::getConexao()->prepare(
+        $consulta = $this->pdo->prepare(
             'INSERT INTO chamados (titulo, descricao, prioridade, status)
              VALUES (:titulo, :descricao, :prioridade, :status)'
         );
@@ -60,7 +49,7 @@ final class Chamado
 
     public function atualizar(int $id, string $titulo, string $descricao, string $prioridade, string $status): void
     {
-        $consulta = Database::getConexao()->prepare(
+        $consulta = $this->pdo->prepare(
             'UPDATE chamados SET titulo = :titulo, descricao = :descricao, prioridade = :prioridade,
              status = :status WHERE id = :id'
         );
@@ -71,13 +60,5 @@ final class Chamado
             'prioridade' => $prioridade,
             'status' => $status,
         ]);
-    }
-
-    public function excluir(int $id): void
-    {
-        $consulta = Database::getConexao()->prepare(
-            'DELETE FROM chamados WHERE id = :id'
-        );
-        $consulta->execute(['id' => $id]);
     }
 }

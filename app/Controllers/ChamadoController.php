@@ -8,16 +8,11 @@ use App\Models\Chamado;
 
 class ChamadoController extends BaseController
 {
-    private Chamado $chamadoModel;
-
-    public function __construct()
-    {
-        $this->chamadoModel = new Chamado();
-    }
+    private ?Chamado $chamadoModel = null;
 
     public function index(): void
     {
-        $this->renderizarLista($this->chamadoModel->listarTodos());
+        $this->renderizarLista($this->chamados()->listarTodos());
     }
 
     public function filtrar(string $status = ''): void
@@ -28,7 +23,7 @@ class ChamadoController extends BaseController
             return;
         }
 
-        $this->renderizarLista($this->chamadoModel->listarPorStatus($status), $status);
+        $this->renderizarLista($this->chamados()->listarPorStatus($status), $status);
     }
 
     private function renderizarLista(array $chamados, ?string $status = null): void
@@ -68,7 +63,7 @@ class ChamadoController extends BaseController
             $this->redirect('?url=chamado/criar');
         }
 
-        $this->chamadoModel->criar($titulo, $descricao, $prioridade);
+        $this->chamados()->criar($titulo, $descricao, $prioridade);
         $_SESSION['flash_mensagem'] = 'Chamado criado com sucesso!';
         $this->redirect('?url=chamado/index');
     }
@@ -76,7 +71,7 @@ class ChamadoController extends BaseController
     public function editar(string $id = '0'): void
     {
         $idInt = (int) $id;
-        $chamado = $this->chamadoModel->buscarPorId($idInt);
+        $chamado = $this->chamados()->buscarPorId($idInt);
         if (!$chamado) {
             $_SESSION['flash_mensagem'] = 'Chamado técnico não encontrado.';
             $this->redirect('?url=chamado/index');
@@ -122,13 +117,13 @@ class ChamadoController extends BaseController
             $this->redirect("?url=chamado/editar/{$id}");
         }
 
-        $chamadoAtual = $this->chamadoModel->buscarPorId($id);
+        $chamadoAtual = $this->chamados()->buscarPorId($id);
         if ($chamadoAtual && $chamadoAtual['status'] === 'Concluido' && $chamadoAtual['prioridade'] !== $prioridade) {
             $_SESSION['flash_erros'] = ['Não é permitido alterar a prioridade de um chamado já concluído.'];
             $this->redirect("?url=chamado/editar/{$id}");
         }
 
-        $this->chamadoModel->atualizar($id, $titulo, $descricao, $prioridade, $status);
+        $this->chamados()->atualizar($id, $titulo, $descricao, $prioridade, $status);
         $_SESSION['flash_mensagem'] = "Chamado #{$id} atualizado com sucesso!";
         $this->redirect('?url=chamado/index');
     }
@@ -138,7 +133,7 @@ class ChamadoController extends BaseController
         $this->exigirPost();
 
         $id = $this->idPost();
-        $chamadoAtual = $this->chamadoModel->buscarPorId($id);
+        $chamadoAtual = $this->chamados()->buscarPorId($id);
         if (!$chamadoAtual) {
             $_SESSION['flash_mensagem'] = 'Chamado não encontrado.';
             $this->redirect('?url=chamado/index');
@@ -148,19 +143,24 @@ class ChamadoController extends BaseController
             $this->redirect('?url=chamado/index');
         }
 
-        $this->chamadoModel->excluir($id);
+        $this->chamados()->excluir($id);
         $_SESSION['flash_mensagem'] = "Chamado #{$id} excluído com sucesso!";
         $this->redirect('?url=chamado/index');
     }
 
     public function apiListar(): void
     {
-        $chamados = $this->chamadoModel->listarTodos();
+        $chamados = $this->chamados()->listarTodos();
         $this->jsonResponse([
             'sucesso' => true,
             'total' => count($chamados),
             'dados' => $chamados,
         ], 200);
+    }
+
+    private function chamados(): Chamado
+    {
+        return $this->chamadoModel ??= new Chamado();
     }
 
     private function exigirPost(): void
