@@ -5,6 +5,7 @@ use App\Core\View;
 ?>
 <?php require __DIR__ . '/../partials/alertas.php'; ?>
 <form method="post" action="?url=chamado/atualizar">
+    <?= View::csrfField() ?>
     <input type="hidden" name="id" value="<?= (int) $chamado['id'] ?>">
     <?php require __DIR__ . '/formulario.php'; ?>
     <p><label>Status

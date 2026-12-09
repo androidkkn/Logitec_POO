@@ -10,6 +10,13 @@ final class View
         return htmlspecialchars($valor, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
+    public static function csrfField(): string
+    {
+        $token = $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
+
+        return '<input type="hidden" name="csrf_token" value="' . self::escapar($token) . '">';
+    }
+
     public static function render(string $view, array $dados = []): void
     {
         $arquivoView = __DIR__ . '/../Views/' . $view . '.php';

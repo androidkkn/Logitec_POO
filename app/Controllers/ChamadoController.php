@@ -52,7 +52,7 @@ class ChamadoController extends BaseController
 
     public function salvar(): void
     {
-        $this->exigirPost();
+        $this->exigirPostComCsrf();
 
         $titulo = $this->textoPost('titulo');
         $descricao = $this->textoPost('descricao');
@@ -95,7 +95,7 @@ class ChamadoController extends BaseController
 
     public function atualizar(): void
     {
-        $this->exigirPost();
+        $this->exigirPostComCsrf();
 
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 
@@ -137,7 +137,7 @@ class ChamadoController extends BaseController
 
     public function excluir(): void
     {
-        $this->exigirPost();
+        $this->exigirPostComCsrf();
 
         $id = $this->idPost();
         $chamadoAtual = $this->chamados()->buscarPorId($id);
@@ -188,12 +188,21 @@ class ChamadoController extends BaseController
         $this->redirect("?url=chamado/editar/{$id}");
     }
 
-    private function exigirPost(): void
+    private function exigirPostComCsrf(): void
     {
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             http_response_code(405);
             header('Allow: POST');
             exit('Método HTTP não permitido.');
+        }
+
+        $tokenSessao = $_SESSION['csrf_token'] ?? null;
+        $tokenEnviado = $_POST['csrf_token'] ?? null;
+        if (!is_string($tokenSessao) || $tokenSessao === '' || !is_string($tokenEnviado)
+            || !hash_equals($tokenSessao, $tokenEnviado)) {
+            http_response_code(403);
+            header('Content-Type: text/plain; charset=utf-8');
+            exit('Token CSRF inválido. Recarregue a página e envie o formulário novamente.');
         }
     }
 

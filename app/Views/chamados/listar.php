@@ -36,6 +36,7 @@ $rotulosStatus = ['Aberto' => 'Abertos', 'Em Andamento' => 'Em Andamento', 'Conc
                         <a href="?url=chamado/editar/<?= (int) $chamado['id'] ?>">Editar</a>
                         <?php if ($chamado['status'] !== \App\Models\Chamado::CONCLUIDO): ?>
                             <form method="post" action="?url=chamado/excluir">
+                                <?= View::csrfField() ?>
                                 <input type="hidden" name="id" value="<?= (int) $chamado['id'] ?>">
                                 <button type="submit">Excluir</button>
                             </form>
