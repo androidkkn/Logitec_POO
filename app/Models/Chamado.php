@@ -47,11 +47,12 @@ final class Chamado extends BaseModel
         ]);
     }
 
-    public function atualizar(int $id, string $titulo, string $descricao, string $prioridade, string $status): void
+    public function atualizar(int $id, string $titulo, string $descricao, string $prioridade, string $status): bool
     {
         $consulta = $this->pdo->prepare(
             'UPDATE chamados SET titulo = :titulo, descricao = :descricao, prioridade = :prioridade,
-             status = :status WHERE id = :id'
+             status = :status WHERE id = :id
+             AND (status <> :concluido OR prioridade = :prioridadeSolicitada)'
         );
         $consulta->execute([
             'id' => $id,
@@ -59,6 +60,28 @@ final class Chamado extends BaseModel
             'descricao' => $descricao,
             'prioridade' => $prioridade,
             'status' => $status,
+            'concluido' => self::CONCLUIDO,
+            'prioridadeSolicitada' => $prioridade,
         ]);
+
+        if ($consulta->rowCount() > 0) {
+            return true;
+        }
+
+        // Alguns drivers contam apenas linhas cujo conteúdo mudou.
+        $atual = $this->buscarPorId($id);
+        return $atual !== null
+            && $atual['titulo'] === $titulo
+            && $atual['descricao'] === $descricao
+            && $atual['prioridade'] === $prioridade
+            && $atual['status'] === $status;
+    }
+
+    public function excluir(int $id): bool
+    {
+        $consulta = $this->pdo->prepare('DELETE FROM chamados WHERE id = :id AND status <> :concluido');
+        $consulta->execute(['id' => $id, 'concluido' => self::CONCLUIDO]);
+
+        return $consulta->rowCount() > 0;
     }
 }

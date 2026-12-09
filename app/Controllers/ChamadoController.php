@@ -128,7 +128,9 @@ class ChamadoController extends BaseController
             $this->voltarParaEdicao($id, ['Não é permitido alterar a prioridade de um chamado já concluído.'], $dados);
         }
 
-        $this->chamados()->atualizar($id, $titulo, $descricao, $prioridade, $status);
+        if (!$this->chamados()->atualizar($id, $titulo, $descricao, $prioridade, $status)) {
+            $this->voltarParaEdicao($id, ['O chamado mudou durante a atualização. Confira os dados e tente novamente.'], $dados);
+        }
         $_SESSION['flash_mensagem'] = "Chamado #{$id} atualizado com sucesso!";
         $this->redirect('?url=chamado/index');
     }
@@ -143,13 +145,14 @@ class ChamadoController extends BaseController
             $_SESSION['flash_mensagem'] = 'Chamado não encontrado.';
             $this->redirect('?url=chamado/index');
         }
-        if ($chamadoAtual['status'] === 'Concluido') {
+        if ($chamadoAtual['status'] === Chamado::CONCLUIDO) {
             $_SESSION['flash_mensagem'] = 'Operação bloqueada: Chamados concluídos não podem ser excluídos.';
             $this->redirect('?url=chamado/index');
         }
 
-        $this->chamados()->excluir($id);
-        $_SESSION['flash_mensagem'] = "Chamado #{$id} excluído com sucesso!";
+        $_SESSION['flash_mensagem'] = $this->chamados()->excluir($id)
+            ? "Chamado #{$id} excluído com sucesso!"
+            : 'O chamado mudou durante a exclusão. Confira a listagem e tente novamente.';
         $this->redirect('?url=chamado/index');
     }
 
