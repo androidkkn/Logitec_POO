@@ -5,8 +5,16 @@ declare(strict_types=1);
     <p role="status"><?= $escapar($mensagem) ?></p>
 <?php endif; ?>
 <p><a href="?url=chamado/criar">Novo chamado</a></p>
+<nav aria-label="Filtrar por status">
+    <a href="?url=chamado/index" <?= $statusAtual === null ? 'aria-current="page"' : '' ?>>Todos</a>
+    <?php foreach ($statusPermitidos as $status): ?>
+        <a href="?url=chamado/filtrar/<?= rawurlencode($status) ?>" <?= $statusAtual === $status ? 'aria-current="page"' : '' ?>>
+            <?= $escapar($status === 'Concluido' ? 'Concluído' : $status) ?>
+        </a>
+    <?php endforeach; ?>
+</nav>
 <?php if ($chamados === []): ?>
-    <p>Nenhum chamado cadastrado.</p>
+    <p><?= $statusAtual === null ? 'Nenhum chamado cadastrado.' : 'Nenhum chamado com esse status.' ?></p>
 <?php else: ?>
     <table>
         <thead>

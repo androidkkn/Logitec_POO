@@ -17,13 +17,31 @@ class ChamadoController extends BaseController
 
     public function index(): void
     {
+        $this->renderizarLista($this->chamadoModel->listarTodos());
+    }
+
+    public function filtrar(string $status = ''): void
+    {
+        if (!in_array($status, Chamado::STATUS, true)) {
+            http_response_code(400);
+            echo '<h1>Erro 400</h1><p>Status informado é inválido.</p>';
+            return;
+        }
+
+        $this->renderizarLista($this->chamadoModel->listarPorStatus($status), $status);
+    }
+
+    private function renderizarLista(array $chamados, ?string $status = null): void
+    {
         $mensagem = $_SESSION['flash_mensagem'] ?? null;
         unset($_SESSION['flash_mensagem']);
 
         $this->render('chamados/index', [
             'tituloPagina' => 'Chamados técnicos',
-            'chamados' => $this->chamadoModel->listarTodos(),
+            'chamados' => $chamados,
             'mensagem' => $mensagem,
+            'statusPermitidos' => Chamado::STATUS,
+            'statusAtual' => $status,
         ]);
     }
 

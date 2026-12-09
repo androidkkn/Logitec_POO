@@ -29,6 +29,9 @@ $controllerNome = ucfirst($segmentos[0]) . 'Controller';
 $classeController = "App\\Controllers\\{$controllerNome}";
 $metodo = $segmentos[1] ?? 'index';
 $parametros = array_slice($segmentos, 2);
+if (!isset($_GET['url'])) {
+    $parametros = array_map('rawurldecode', $parametros);
+}
 
 if (!class_exists($classeController)) {
     http_response_code(404);

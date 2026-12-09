@@ -18,6 +18,16 @@ final class Chamado
             ->fetchAll();
     }
 
+    public function listarPorStatus(string $status): array
+    {
+        $consulta = Database::getConexao()->prepare(
+            'SELECT id, titulo, descricao, prioridade, status FROM chamados WHERE status = :status ORDER BY id DESC'
+        );
+        $consulta->execute(['status' => $status]);
+
+        return $consulta->fetchAll();
+    }
+
     public function buscarPorId(int $id): ?array
     {
         $consulta = Database::getConexao()->prepare(
