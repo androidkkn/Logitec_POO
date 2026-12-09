@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 ?>
+<?php require __DIR__ . '/../partials/alertas.php'; ?>
 <form method="post" action="?url=chamado/salvar">
     <?php require __DIR__ . '/formulario.php'; ?>
     <button type="submit">Salvar</button>

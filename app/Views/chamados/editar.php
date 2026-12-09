@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use App\Core\View;
 ?>
+<?php require __DIR__ . '/../partials/alertas.php'; ?>
 <form method="post" action="?url=chamado/atualizar">
     <input type="hidden" name="id" value="<?= (int) $chamado['id'] ?>">
     <?php require __DIR__ . '/formulario.php'; ?>

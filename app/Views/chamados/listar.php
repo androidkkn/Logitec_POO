@@ -2,18 +2,20 @@
 declare(strict_types=1);
 
 use App\Core\View;
+
+$rotulosStatus = ['Aberto' => 'Abertos', 'Em Andamento' => 'Em Andamento', 'Concluido' => 'Concluídos'];
 ?>
-<?php if ($mensagem !== null): ?>
-    <p role="status"><?= View::escapar($mensagem) ?></p>
-<?php endif; ?>
+<?php require __DIR__ . '/../partials/alertas.php'; ?>
 <p><a href="?url=chamado/criar">Novo chamado</a></p>
 <nav aria-label="Filtrar por status">
-    <a href="?url=chamado/index" <?= $statusAtual === null ? 'aria-current="page"' : '' ?>>Todos</a>
-    <?php foreach ($statusPermitidos as $status): ?>
-        <a href="?url=chamado/filtrar/<?= rawurlencode($status) ?>" <?= $statusAtual === $status ? 'aria-current="page"' : '' ?>>
-            <?= View::escapar($status === 'Concluido' ? 'Concluído' : $status) ?>
-        </a>
-    <?php endforeach; ?>
+    <form method="get">
+        <button type="submit" name="url" value="chamado/index" <?= $statusAtual === null ? 'aria-current="page"' : '' ?>>Todos</button>
+        <?php foreach ($statusPermitidos as $status): ?>
+            <button type="submit" name="url" value="chamado/filtrar/<?= View::escapar($status) ?>" <?= $statusAtual === $status ? 'aria-current="page"' : '' ?>>
+                <?= View::escapar($rotulosStatus[$status]) ?>
+            </button>
+        <?php endforeach; ?>
+    </form>
 </nav>
 <?php if ($chamados === []): ?>
     <p><?= $statusAtual === null ? 'Nenhum chamado cadastrado.' : 'Nenhum chamado com esse status.' ?></p>

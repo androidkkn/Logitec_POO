@@ -31,7 +31,7 @@ class ChamadoController extends BaseController
         $mensagem = $_SESSION['flash_mensagem'] ?? null;
         unset($_SESSION['flash_mensagem']);
 
-        $this->render('chamados/index', [
+        $this->render('chamados/listar', [
             'tituloPagina' => 'Chamados técnicos',
             'chamados' => $chamados,
             'mensagem' => $mensagem,
