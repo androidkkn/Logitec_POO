@@ -19,7 +19,7 @@ final class Database
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             ];
-            if (str_starts_with($dsn, 'pgsql:')) {
+            if (str_starts_with($dsn, 'pgsql:') || str_starts_with($dsn, 'mysql:')) {
                 $opcoes[PDO::ATTR_EMULATE_PREPARES] = false;
             }
 

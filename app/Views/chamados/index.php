@@ -18,7 +18,7 @@ declare(strict_types=1);
 <?php else: ?>
     <table>
         <thead>
-            <tr><th>Código</th><th>Título</th><th>Prioridade</th><th>Status</th><th>Ações</th></tr>
+            <tr><th>Código</th><th>Título</th><th>Prioridade</th><th>Status</th><th>Técnico</th><th>Ações</th></tr>
         </thead>
         <tbody>
             <?php foreach ($chamados as $chamado): ?>
@@ -27,6 +27,7 @@ declare(strict_types=1);
                     <td><?= $escapar($chamado['titulo']) ?></td>
                     <td><?= $escapar($chamado['prioridade']) ?></td>
                     <td><?= $escapar($chamado['status']) ?></td>
+                    <td><?= $escapar($chamado['tecnico_nome'] ?? 'Sem responsável') ?></td>
                     <td>
                         <a href="?url=chamado/editar/<?= (int) $chamado['id'] ?>">Editar</a>
                         <?php if ($chamado['status'] !== \App\Models\Chamado::CONCLUIDO): ?>
