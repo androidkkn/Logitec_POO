@@ -36,9 +36,17 @@ if (!class_exists($classeController)) {
 }
 
 $controller = new $classeController();
-if (!is_callable([$controller, $metodo])) {
+if (str_starts_with($metodo, '__') || !is_callable([$controller, $metodo])) {
     http_response_code(404);
     exit('<h1>Erro 404</h1><p>Ação não encontrada.</p>');
 }
 
-call_user_func_array([$controller, $metodo], $parametros);
+session_start();
+
+try {
+    $controller->$metodo(...$parametros);
+} catch (PDOException $erro) {
+    error_log('Falha no banco de chamados: ' . $erro->getMessage());
+    http_response_code(500);
+    echo '<h1>Erro 500</h1><p>Não foi possível consultar ou gravar os chamados.</p>';
+}
