@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\View;
 use App\Models\Chamado;
+use PDOException;
 
 class ChamadoController extends BaseController
 {
@@ -84,7 +84,7 @@ class ChamadoController extends BaseController
             $this->redirect('?url=chamado/index');
         }
 
-        View::render('chamados/editar', [
+        $this->render('chamados/editar', [
             'tituloPagina' => "Editar Chamado #{$idInt}",
             'chamado' => array_replace($chamado, $edicao['flash_old'] ?? []),
             'prioridades' => Chamado::PRIORIDADES,
@@ -158,7 +158,18 @@ class ChamadoController extends BaseController
 
     public function apiListar(): void
     {
-        $chamados = $this->chamados()->listarTodos();
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+            header('Allow: GET');
+            $this->jsonResponse(['sucesso' => false, 'mensagem' => 'Método HTTP não permitido.'], 405);
+        }
+
+        try {
+            $chamados = $this->chamados()->listarTodos();
+        } catch (PDOException $erro) {
+            error_log('Falha na API de chamados: ' . $erro->getMessage());
+            $this->jsonResponse(['sucesso' => false, 'mensagem' => 'Não foi possível consultar os chamados.'], 500);
+        }
+
         $this->jsonResponse([
             'sucesso' => true,
             'total' => count($chamados),
