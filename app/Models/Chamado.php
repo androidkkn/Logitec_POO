@@ -43,12 +43,11 @@ final class Chamado
         ]);
     }
 
-    public function atualizar(int $id, string $titulo, string $descricao, string $prioridade, string $status): bool
+    public function atualizar(int $id, string $titulo, string $descricao, string $prioridade, string $status): void
     {
         $consulta = Database::getConexao()->prepare(
             'UPDATE chamados SET titulo = :titulo, descricao = :descricao, prioridade = :prioridade,
-             status = :status WHERE id = :id
-             AND (status <> :statusConcluido OR prioridade = :prioridadeSolicitada)'
+             status = :status WHERE id = :id'
         );
         $consulta->execute([
             'id' => $id,
@@ -56,30 +55,14 @@ final class Chamado
             'descricao' => $descricao,
             'prioridade' => $prioridade,
             'status' => $status,
-            'statusConcluido' => self::CONCLUIDO,
-            'prioridadeSolicitada' => $prioridade,
         ]);
-
-        if ($consulta->rowCount() > 0) {
-            return true;
-        }
-
-        // No MySQL, um UPDATE com os mesmos valores pode afetar zero linhas.
-        $atual = $this->buscarPorId($id);
-        return $atual !== null
-            && $atual['titulo'] === $titulo
-            && $atual['descricao'] === $descricao
-            && $atual['prioridade'] === $prioridade
-            && $atual['status'] === $status;
     }
 
-    public function excluir(int $id): bool
+    public function excluir(int $id): void
     {
         $consulta = Database::getConexao()->prepare(
-            'DELETE FROM chamados WHERE id = :id AND status <> :statusConcluido'
+            'DELETE FROM chamados WHERE id = :id'
         );
-        $consulta->execute(['id' => $id, 'statusConcluido' => self::CONCLUIDO]);
-
-        return $consulta->rowCount() > 0;
+        $consulta->execute(['id' => $id]);
     }
 }
