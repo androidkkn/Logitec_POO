@@ -57,6 +57,7 @@ class ChamadoController
 
     public function editar(string $id = '0'): void
     {
+        $erros = $this->consumirErros();
         $idInt = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $chamado = $idInt === false ? null : $this->chamadoModel->buscarPorId($idInt);
         if ($chamado === null) {
@@ -69,7 +70,7 @@ class ChamadoController
             'chamado' => $chamado,
             'prioridades' => Chamado::PRIORIDADES,
             'statusPermitidos' => Chamado::STATUS,
-            'erros' => $this->consumirErros(),
+            'erros' => $erros,
         ]);
     }
 
@@ -91,12 +92,42 @@ class ChamadoController
             $this->redirecionar("?url=chamado/editar/{$id}");
         }
 
-        if (!$this->chamadoModel->atualizar($id, $titulo, $descricao, $prioridade, $status)) {
+        $chamadoAtual = $this->chamadoModel->buscarPorId($id);
+        if ($chamadoAtual === null) {
             $_SESSION['flash_mensagem'] = 'Chamado técnico não encontrado.';
             $this->redirecionar('?url=chamado/index');
         }
+        if ($chamadoAtual['status'] === Chamado::CONCLUIDO && $chamadoAtual['prioridade'] !== $prioridade) {
+            $_SESSION['flash_erros'] = ['Não é permitido alterar a prioridade de um chamado já concluído.'];
+            $this->redirecionar("?url=chamado/editar/{$id}");
+        }
+        if (!$this->chamadoModel->atualizar($id, $titulo, $descricao, $prioridade, $status)) {
+            $_SESSION['flash_erros'] = ['O chamado mudou durante a atualização. Confira os dados e tente novamente.'];
+            $this->redirecionar("?url=chamado/editar/{$id}");
+        }
 
         $_SESSION['flash_mensagem'] = "Chamado #{$id} atualizado com sucesso!";
+        $this->redirecionar('?url=chamado/index');
+    }
+
+    public function excluir(): void
+    {
+        $this->exigirPost();
+
+        $id = $this->idPost();
+        $chamadoAtual = $this->chamadoModel->buscarPorId($id);
+        if ($chamadoAtual === null) {
+            $_SESSION['flash_mensagem'] = 'Chamado não encontrado.';
+            $this->redirecionar('?url=chamado/index');
+        }
+        if ($chamadoAtual['status'] === Chamado::CONCLUIDO) {
+            $_SESSION['flash_mensagem'] = 'Operação bloqueada: chamados concluídos não podem ser excluídos.';
+            $this->redirecionar('?url=chamado/index');
+        }
+
+        $_SESSION['flash_mensagem'] = $this->chamadoModel->excluir($id)
+            ? "Chamado #{$id} excluído com sucesso!"
+            : 'O chamado mudou durante a exclusão. Confira a listagem e tente novamente.';
         $this->redirecionar('?url=chamado/index');
     }
 

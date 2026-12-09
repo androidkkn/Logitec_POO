@@ -19,7 +19,15 @@ declare(strict_types=1);
                     <td><?= $escapar($chamado['titulo']) ?></td>
                     <td><?= $escapar($chamado['prioridade']) ?></td>
                     <td><?= $escapar($chamado['status']) ?></td>
-                    <td><a href="?url=chamado/editar/<?= (int) $chamado['id'] ?>">Editar</a></td>
+                    <td>
+                        <a href="?url=chamado/editar/<?= (int) $chamado['id'] ?>">Editar</a>
+                        <?php if ($chamado['status'] !== \App\Models\Chamado::CONCLUIDO): ?>
+                            <form method="post" action="?url=chamado/excluir">
+                                <input type="hidden" name="id" value="<?= (int) $chamado['id'] ?>">
+                                <button type="submit">Excluir</button>
+                            </form>
+                        <?php endif; ?>
+                    </td>
                 </tr>
             <?php endforeach; ?>
         </tbody>

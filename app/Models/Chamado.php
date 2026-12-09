@@ -8,7 +8,8 @@ use Config\Database;
 final class Chamado
 {
     public const PRIORIDADES = ['Baixa', 'Media', 'Alta'];
-    public const STATUS = ['Aberto', 'Em Andamento', 'Concluido'];
+    public const CONCLUIDO = 'Concluido';
+    public const STATUS = ['Aberto', 'Em Andamento', self::CONCLUIDO];
 
     public function listarTodos(): array
     {
@@ -46,7 +47,8 @@ final class Chamado
     {
         $consulta = Database::getConexao()->prepare(
             'UPDATE chamados SET titulo = :titulo, descricao = :descricao, prioridade = :prioridade,
-             status = :status WHERE id = :id'
+             status = :status WHERE id = :id
+             AND (status <> :statusConcluido OR prioridade = :prioridadeSolicitada)'
         );
         $consulta->execute([
             'id' => $id,
@@ -54,6 +56,8 @@ final class Chamado
             'descricao' => $descricao,
             'prioridade' => $prioridade,
             'status' => $status,
+            'statusConcluido' => self::CONCLUIDO,
+            'prioridadeSolicitada' => $prioridade,
         ]);
 
         if ($consulta->rowCount() > 0) {
@@ -67,5 +71,15 @@ final class Chamado
             && $atual['descricao'] === $descricao
             && $atual['prioridade'] === $prioridade
             && $atual['status'] === $status;
+    }
+
+    public function excluir(int $id): bool
+    {
+        $consulta = Database::getConexao()->prepare(
+            'DELETE FROM chamados WHERE id = :id AND status <> :statusConcluido'
+        );
+        $consulta->execute(['id' => $id, 'statusConcluido' => self::CONCLUIDO]);
+
+        return $consulta->rowCount() > 0;
     }
 }
